@@ -12,7 +12,9 @@ Retrieval-augmented generation for support tickets, built on n8n, Gemini, Supaba
 | **Output** | A Zendesk internal note with the problem, past solution, sources, contract and support position |
 | **Full specification** | [Business Requirements Document](docs/BRD.md) |
 
-**Try it:** download `report.html` and open it in a browser. Choose an example or write your own ticket. No setup is needed.
+![Demo screen](docs/images/demo.png)
+
+**Try it:** download `report.html` and open it in a browser. Click **Play** to see how a note is made, or **New ticket** to write your own. No setup is needed. The layout follows Zendesk, but the page is not made by or linked to Zendesk.
 
 ## The problem in one picture
 
@@ -22,7 +24,15 @@ Retrieval-augmented generation for support tickets, built on n8n, Gemini, Supaba
 
 ![Solution architecture](docs/images/solution-architecture.png)
 
-This is a simplified view. In the demo workflow, the AI Agent is built as separate steps: search, Gemini call and note.
+Two n8n workflows run A and B. Parts marked "Added in rebuild" were not in the original.
+
+<details><summary>The same design in the n8n AI Agent layout</summary>
+
+![n8n AI Agent view](docs/images/n8n-agent-view.png)
+
+This is a simplified view. In the demo workflow, search, the Gemini call and the note are separate steps.
+
+</details>
 
 ## Design decisions
 

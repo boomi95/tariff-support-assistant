@@ -1,34 +1,246 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Tariff support assistant</title><style>
-:root{--ink:#1c2430;--mute:#5b6675;--line:#dde2e9;--bg:#f4f6f8;--main:#1f5fa8;--soft:#e8f0fa;--good:#1d7046;--bad:#b3263e}
-*{box-sizing:border-box}body{margin:0;font:15px/1.5 "Segoe UI",system-ui,sans-serif;color:var(--ink);background:var(--bg)}
-header{background:#fff;border-bottom:1px solid var(--line);padding:16px 24px}h1{font-size:20px;margin:0}h2{font-size:16px;margin:0 0 10px}header p{margin:2px 0 0;color:var(--mute)}
-main{padding:20px 24px;max-width:1300px;margin:auto;display:grid;grid-template-columns:380px 1fr;gap:16px;align-items:start}@media(max-width:900px){main{grid-template-columns:1fr}}
-.box{background:#fff;border:1px solid var(--line);border-radius:8px;padding:16px;margin-bottom:16px;overflow-wrap:anywhere}
-label{display:grid;gap:4px;font-size:13px;color:var(--mute);margin-bottom:12px}select,input,textarea{font:inherit;color:var(--ink);background:#fff;border:1px solid #b9c2ce;border-radius:6px;padding:8px 10px;width:100%}textarea{min-height:110px}
-button{font:inherit;font-weight:600;background:var(--main);color:#fff;border:0;border-radius:6px;padding:10px 16px;cursor:pointer}:focus-visible{outline:3px solid #8bb6ea;outline-offset:1px}
-dl{display:grid;grid-template-columns:130px 1fr;gap:8px 14px;margin:0}dt{color:var(--mute)}dd{margin:0}.pill{font-weight:600;border-radius:4px;padding:1px 8px;background:#e2f3e9;color:var(--good)}.pill.no{background:#fbe3e7;color:var(--bad)}
-.src{border-top:1px solid var(--line);padding:10px 0}.src p{margin:2px 0}.src small,.note{color:var(--mute)}.wrap{overflow-x:auto}table{border-collapse:collapse;width:100%}th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line)}th{font-size:13px;color:var(--mute)}
-</style></head><body><header><h1>Tariff support assistant</h1><p>Demo with made-up customers, contracts and tickets. This page searches by words. The n8n version searches by meaning, with Gemini vectors.</p></header>
-<main><div><div class="box"><h2>New ticket</h2><label>Example<select id="ex"></select></label><label>Customer<select id="cu"></select></label><label>Subject<input id="su"></label><label>Description<textarea id="de"></textarea></label><button id="go">Create internal note</button></div>
-<div class="box"><h2>Test results</h2><div class="wrap"><table id="tt"></table></div><p class="note" id="tn"></p></div></div>
-<div><div class="box"><h2>Zendesk internal note</h2><dl id="note"></dl></div><div class="box"><h2>What the search found</h2><div id="src"></div></div></div></main>
+<title>Tariff support assistant demo</title><style>
+*{box-sizing:border-box}
+:root{--ink:#2f3941;--soft:#5c6970;--line:#d8dcde;--pale:#f8f9f9;--rail:#03363d;--green:#1f7a4d;--blue:#1f73b7;--red:#b3261e;--amber:#8a5100}
+body{margin:0;font:14px/1.45 Inter,"Segoe UI",system-ui,sans-serif;color:var(--ink);background:#fff}
+button,input,textarea,select{font:inherit;color:inherit}button{cursor:pointer}
+:focus-visible{outline:3px solid #7fb5e6;outline-offset:1px}
+svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none;vertical-align:middle}
+#app{display:grid;grid-template:52px 1fr 26px/60px 1fr;height:100vh;min-height:620px}
+.rail{grid-row:1/4;background:var(--rail);display:flex;flex-direction:column;align-items:center}
+.mark{height:52px;display:grid;place-items:center;color:#fff;font-weight:800;font-size:17px}
+.rail button{width:100%;height:52px;border:0;background:none;color:#b9cdd0}.rail button:hover{color:#fff}.rail button[aria-current=true]{background:#2f6f73;color:#fff}
+.tabs{display:flex;border-bottom:1px solid var(--line);overflow-x:auto}
+.tab{display:flex;align-items:center;border-right:1px solid var(--line);min-width:170px;max-width:230px;border-bottom:3px solid transparent}
+.tab.on{border-bottom-color:var(--green);background:var(--pale)}.tab>button{border:0;background:none;padding:6px 8px 6px 14px;text-align:left;flex:1;min-width:0;height:100%}
+.tab b,.tab span{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.tab span{font-size:12px;color:var(--soft)}
+.tab .close{flex:none;padding:0 10px}.tab .close svg{width:15px}.add{border:0;background:none;padding:0 18px;white-space:nowrap;color:var(--soft)}
+.foot{font-size:12px;color:var(--soft);padding:4px 16px;border-top:1px solid var(--line);background:var(--pale);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#view{min-height:0;overflow:auto}
+.page{max-width:1340px;padding:26px 30px}h1{font-size:22px;margin:0 0 4px}.lead{color:var(--soft);margin:0 0 18px;max-width:70ch}
+.filters{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}.filters button{border:1px solid var(--line);background:#fff;border-radius:18px;padding:5px 13px}.filters button[aria-pressed=true]{background:#dcebe3;border-color:var(--green);color:#14522f;font-weight:600}
+table{border-collapse:collapse;width:100%}th{text-align:left;font-size:12px;color:var(--soft);padding:8px 10px;border-bottom:2px solid var(--line)}td{padding:10px;border-bottom:1px solid #e9ebed}
+tbody tr:hover{background:#f3f8fb}td button{border:0;background:none;padding:0;color:var(--blue);font-weight:600;text-align:left}
+.pill{border-radius:4px;padding:1px 7px;font-size:12px;font-weight:700;white-space:nowrap}.open{background:#c72a1c;color:#fff}.solved{background:#68737d;color:#fff}.hi{background:#fdeceb;color:var(--red)}.no{background:#eef0f1;color:#49545c}
+.crumb{display:flex;align-items:center;padding:9px 16px;background:var(--pale);border-bottom:1px solid var(--line);height:52px}
+.crumb>span{border:1px solid var(--line);padding:5px 12px;margin-left:-1px;background:#fff;white-space:nowrap}.crumb>span:first-child{border-radius:5px 0 0 5px}.crumb>span:nth-child(3){background:#e9ebed;border-radius:0 5px 5px 0}
+.playbtn{margin-left:auto;display:flex;align-items:center;gap:6px;margin-right:10px;padding:6px 13px}.playbtn svg{width:16px}.switch{display:flex;border:1px solid var(--line);border-radius:6px;overflow:hidden}.switch button{border:0;background:#fff;padding:6px 13px;white-space:nowrap}.switch button[aria-pressed=true]{background:var(--rail);color:#fff}
+.desk{display:grid;grid-template-columns:270px minmax(330px,1fr) 372px 50px;flex:1;min-height:520px}
+.props{background:var(--pale);border-right:1px solid var(--line);padding:16px 18px;overflow:auto}
+.f{margin-bottom:14px}.f>label,.f>b{display:flex;justify-content:space-between;font-weight:600;margin-bottom:4px}.box{border:1px solid var(--line);border-radius:5px;background:#fff;padding:7px 10px;min-height:36px;overflow-wrap:anywhere}
+.box.empty{color:#66727a}.f>b{align-items:center;gap:6px}.ai{font-size:11px;font-weight:700;border-radius:4px;padding:1px 6px;white-space:nowrap}.High{color:#14522f;background:#dff1e6}.Medium{color:#7a4700;background:#fdebc8}.Low{color:var(--red);background:#fdeceb}.Rule,.Record{color:#49545c;background:#e6e9eb}
+.player{display:flex;align-items:center;gap:10px;background:#12343a;color:#fff;padding:9px 16px;flex-wrap:wrap}.player p{margin:0;flex:1;min-width:220px;font-weight:600}.player button{border:1px solid #6d9094;background:none;color:#fff;border-radius:5px;padding:5px 13px}.player .n{color:#b9cdd0;font-weight:400;margin-right:8px}#view.desk-on{display:flex;flex-direction:column}#view.desk-on .crumb,#view.desk-on .player{flex:none}
+.conv{display:flex;flex-direction:column;min-width:0;min-height:0}.conv h2{font-size:17px;margin:0;padding:13px 18px 2px}.conv>.sub{margin:0;padding:0 18px 11px;color:var(--soft);font-size:13px;border-bottom:1px solid var(--line)}
+.msgs{flex:1;overflow:auto;padding:16px 18px}.msg{display:grid;grid-template-columns:36px 1fr;gap:12px;margin-bottom:18px}
+.av{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;color:#fff;font-weight:700;font-size:13px;background:#6b5b95}.av.bot{background:var(--green)}.av.me{background:var(--blue)}
+.who{margin:0 0 3px}.who span{color:var(--soft)}.msg p{margin:0;white-space:pre-line;overflow-wrap:anywhere}.internal{background:#fff7e3;border:1px solid #f0d79a;border-radius:7px;padding:12px 14px}
+dl{display:grid;grid-template-columns:88px 1fr;gap:5px 10px;margin:4px 0 0}dt{color:#6a5a2c}dd{margin:0;font-weight:600}
+.write{border-top:1px solid var(--line);padding:10px 18px}.write.in{background:#fff7e3}.write select{border:0;background:none;font-weight:600;padding:2px 0}.write textarea{display:block;width:100%;height:58px;border:0;background:none;resize:none;margin-top:6px}.write textarea:focus{outline:0}
+.bar{border-top:1px solid var(--line);padding:9px 18px;display:flex;gap:10px;justify-content:space-between;align-items:center}
+.btn{border:1px solid var(--line);background:#fff;border-radius:5px;padding:7px 14px}.dark{background:#1f2a30;border-color:#1f2a30;color:#fff;font-weight:600}
+.side{border-left:1px solid var(--line);overflow:auto;padding:16px 18px}.side h2{font-size:17px;margin:0 0 12px}
+.icons{border-left:1px solid var(--line);display:flex;flex-direction:column;align-items:center;gap:6px;padding-top:12px}.icons button{border:0;background:none;width:36px;height:36px;border-radius:6px;color:var(--soft)}.icons button[aria-pressed=true]{background:#cfe1ef;color:#12406b}
+.line{display:flex;gap:12px;margin:10px 0}.line svg{color:var(--soft)}
+.step{position:relative;padding:0 0 18px 36px}.step::before{content:attr(data-n);position:absolute;left:0;top:0;width:24px;height:24px;border-radius:50%;background:var(--c,#49545c);color:#fff;font-size:12px;font-weight:700;display:grid;place-items:center}
+.step:not(.last)::after{content:"";position:absolute;left:11px;top:28px;bottom:4px;width:2px;background:var(--line)}.step h3{margin:0 0 4px;font-size:14px;line-height:24px}.step p{margin:0 0 5px}
+.reads{--c:var(--blue)}.rule{--c:var(--green)}.kind{font-size:11px;font-weight:700;color:var(--c);border:1px solid var(--c);border-radius:4px;padding:0 6px;margin-left:7px}
+.fit{display:grid;grid-template-columns:118px 1fr 32px;gap:8px;align-items:center;font-size:13px;margin:5px 0}.track{height:9px;background:#e6e9eb;border-radius:5px;position:relative}.track i{display:block;height:100%;border-radius:5px;background:var(--blue)}
+.gate{margin:7px 0 28px}.gate i{background:var(--green)}.low i{background:#d58a1f}.need{position:absolute;top:-4px;bottom:-4px;width:2px;background:var(--ink)}.need span{position:absolute;top:19px;left:-14px;font-size:12px;white-space:nowrap;color:var(--soft)}
+.fine{color:var(--soft);font-size:13px}pre{background:#1f2a30;color:#e3eaee;border-radius:6px;padding:10px 12px;font:12px/1.55 ui-monospace,Consolas,monospace;white-space:pre-wrap;overflow-wrap:anywhere}
+summary{cursor:pointer;font-weight:600}.check{border-radius:6px;padding:9px 12px;font-weight:600}.yes{background:#dff1e6;color:#14522f}.bad{background:#fdeceb;color:var(--red)}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:14px;margin:0 0 24px}.tiles div{border:1px solid var(--line);border-radius:7px;padding:14px 16px}.tiles b{display:block;font-size:23px}
+form{max-width:560px}form label{display:block;font-weight:600;margin:14px 0 4px}form input,form select,form textarea{width:100%;border:1px solid #aeb6bb;border-radius:5px;padding:9px;background:#fff}form textarea{height:120px}form .btn{margin-top:16px}
+@media(max-width:1120px){.desk{grid-template-columns:230px 1fr 50px;height:auto;flex:none}.side{grid-column:1/3;grid-row:2;border-left:0;border-top:1px solid var(--line)}.icons{grid-row:1/3;grid-column:3}.msgs{overflow:visible}}
+@media(max-width:720px){#app{grid-template:52px 1fr auto/46px 1fr}.desk{display:block}.icons{flex-direction:row;padding:8px 16px;border:0;border-top:1px solid var(--line)}.crumb{height:auto;flex-wrap:wrap;gap:8px 0}.crumb>span{overflow:hidden;text-overflow:ellipsis;max-width:150px}.playbtn{margin-left:0}.props{border-right:0}.foot{white-space:normal}.page{padding:18px 12px}td,th{padding:9px 5px}.opt{display:none}.bar{flex-wrap:wrap}}
+.src{border:1px solid var(--line);border-radius:7px;padding:11px 13px;margin:0 0 12px;scroll-margin:12px}.src.used{border-color:var(--green)}.src p{margin:3px 0}.src h3{font-size:14px;margin:0}.src .top{display:flex;justify-content:space-between;gap:8px;font-size:12px;color:var(--soft)}
+.fit{grid-template-columns:1fr 60px 34px}.fit>span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.cite{border:1px solid #d9b95f;background:#fff;border-radius:4px;padding:0 6px;font-size:12px;font-weight:600;color:var(--blue);margin:0 4px 0 0}
+.included{color:#14522f;background:#dff1e6}.stop{color:var(--red);background:#fdeceb}.ask{color:#7a4700;background:#fdebc8}.internal dl{grid-template-columns:104px 1fr}.internal .end{margin:9px 0 0;color:#6a5a2c;font-size:13px}.side table{font-size:13px}.side td,.side th{padding:6px 5px}
+.nw{white-space:nowrap}h2.sm{font-size:17px;margin:26px 0 6px}
+</style></head><body><div id="app">
+<nav class="rail" aria-label="Main"><div class="mark" aria-hidden="true">AI</div><button data-go="views" title="Tickets" aria-label="Tickets"></button><button data-go="results" title="Test results" aria-label="Test results"></button></nav>
+<div class="tabs" id="tabs"></div><main id="view"></main>
+<div class="foot">Demo with made-up customers, contracts and tickets. This page searches by words, not by AI. The layout follows Zendesk; this page is not made by or linked to Zendesk.</div></div>
 <script>
-const D=/*DATA*/null,$=i=>document.getElementById(i),esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
-const stop=new Set(D.stop),words=t=>(t.toLowerCase().match(/[a-z0-9]+/g)||[]).filter(w=>!stop.has(w)).map(w=>w.slice(0,5));
-// Same search and rules as rag.py
-function search(text){const n={};words(text).forEach(w=>n[w]=(n[w]||0)+1);const q={};let z=0;for(const w in n)if(Object.hasOwn(D.idf,w)){q[w]=(1+Math.log(n[w]))*D.idf[w];z+=q[w]**2}z=Math.sqrt(z)||1;
-const r=D.chunks.map((c,i)=>({...c,score:Object.keys(q).reduce((a,w)=>a+q[w]/z*(D.vectors[i][w]||0),0),i})).filter(c=>c.score>=D.min).sort((a,b)=>b.score-a.score||a.i-b.i);return{past:r.filter(c=>c.kind==="past ticket").slice(0,3),docs:r.filter(c=>c.kind==="document").slice(0,2)}}
-function support(c,type){if(!c)return["No contract found","Confirm the customer before sharing account details."];if(c.end_date<D.today)return["Contract ended",`The ${c.plan} contract ended on ${c.end_date}. Check with the account manager.`];if(!D.included.Premium.includes(type))return["Check by hand",`${c.plan} contract is active, but the type of request is not clear.`];return D.included[c.plan].includes(type)?["Included",`${type} is part of the ${c.plan} plan, valid until ${c.end_date}.`]:["Not included",`${type} is not part of the ${c.plan} plan. Check with the account manager.`]}
-let who="";
-function run(){const s=$("su").value,{past,docs}=search(`${s}. ${$("de").value}`),b=past[0],c=D.contracts[$("cu").value],[st,why]=support(c,b?b.request_type:"Not clear");
-const row=(k,v)=>`<dt>${k}</dt><dd>${v}</dd>`;$("note").innerHTML=row("Requester",esc(`${who||"New requester"}, ${c?c.customer:"customer not found"}`))+row("Real problem",esc(b?b.title:s))+row("Past solution",b?esc(b.text):"No similar past ticket found. Please check by hand.")+row("Sources",esc(b?[b.id,...docs.slice(0,1).map(d=>d.id)].join(", "):"none"))+row("Contract",c?esc(`${c.plan}, until ${c.end_date}`):"none found")+row("Support",`<span class="pill ${st==="Included"?"":"no"}">${st}</span> ${esc(why)}`)+row("","AI suggestion. Check it before you reply to the customer.");
-$("src").innerHTML=[...past,...docs].map(x=>`<div class="src"><p><b>${esc(x.title)}</b></p><p>${esc(x.text)}</p><small>${x.kind==="document"?esc(x.source):"Past ticket "+esc(x.id)}, similarity ${x.score.toFixed(2)}</small></div>`).join("")||'<p class="note">Nothing similar enough. The assistant does not guess.</p>'}
-function load(){const t=D.tickets.find(t=>t.id===$("ex").value);if(t){$("su").value=t.subject;$("de").value=t.description;$("cu").value=D.contracts[t.customer_id]?t.customer_id:"";who=t.requester}else{$("su").value=$("de").value="";who="";$("su").focus()}run()}
-$("ex").innerHTML=[...new Set(D.tickets.map(t=>t.set))].map(g=>`<optgroup label="${g[0].toUpperCase()+g.slice(1)}">${D.tickets.filter(t=>t.set===g).map(t=>`<option value="${t.id}">${esc(t.subject)}</option>`).join("")}</optgroup>`).join("")+'<option value="">Write your own</option>';
-$("cu").innerHTML=Object.values(D.contracts).map(c=>`<option value="${c.customer_id}">${esc(c.customer)}, ${c.plan}</option>`).join("")+'<option value="">Not in our records</option>';
-$("tt").innerHTML="<tr><th>Tickets</th><th>Right past ticket first</th><th>In top 3</th></tr>"+Object.entries(D.totals).map(([g,x])=>`<tr><td>${esc(g[0].toUpperCase()+g.slice(1))}</td><td>${x.first} of ${x.tickets}</td><td>${x.top3} of ${x.tickets}</td></tr>`).join("");
-$("tn").textContent=D.mode==="words"?"Word search fails when a customer describes the same problem in different words. This is why the real design uses vectors.":"These results used Gemini vectors.";
-$("ex").onchange=load;$("go").onclick=run;$("cu").onchange=run;load();
+const D = /*DATA*/null;
+const ICONS = {"views": "<polyline points='22 12 16 12 14 15 10 15 8 12 2 12' /><path d='M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11' />", "results": "<path d='M3 3v16a2 2 0 0 0 2 2h16' /><path d='M18 17V9' /><path d='M13 17V5' /><path d='M8 17v-3' />", "plus": "<path d='M5 12h14' /><path d='M12 5v14' />", "x": "<path d='M18 6 6 18' /><path d='m6 6 12 12' />", "play": "<path d='M5 5a2 2 0 0 1 3.008-1.728l11.997 6.998a2 2 0 0 1 .003 3.458l-12 7A2 2 0 0 1 5 19z' />", "how": "<path d='M13 5h8' /><path d='M13 12h8' /><path d='M13 19h8' /><path d='m3 17 2 2 4-4' /><path d='m3 7 2 2 4-4' />", "book": "<path d='M12 5v16' /><path d='M20.001 19A2 2 0 0 0 22 17V5a2 2 0 0 0-1.999-2L16 3.002A5 5 0 0 0 12 5a5 5 0 0 0-4-2H4a2 2 0 0 0-2 2v12a2 2 0 0 0 1.999 2H8a5 5 0 0 1 4 2 5 5 0 0 1 4-2z' />", "contract": "<path d='M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z' /><path d='M14 2v5a1 1 0 0 0 1 1h5' /><path d='M10 9H8' /><path d='M16 13H8' /><path d='M16 17H8' />"};
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const svg = n => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${ICONS[n]}</svg>`;
+
+// ---- Same search and rules as rag.py ----
+const stop = new Set(D.stop);
+const words = t => (t.toLowerCase().match(/[a-z0-9]+/g) || []).filter(w => !stop.has(w)).map(w => w.slice(0, 5));
+function search(text) {
+  const count = {}, q = {};
+  words(text).forEach(w => count[w] = (count[w] || 0) + 1);
+  let size = 0;
+  for (const w in count) if (Object.hasOwn(D.idf, w)) { q[w] = (1 + Math.log(count[w])) * D.idf[w]; size += q[w] ** 2; }
+  size = Math.sqrt(size) || 1;
+  const all = D.chunks.map((c, i) => ({ ...c, i, score: Object.keys(q).reduce((a, w) => a + q[w] / size * (D.vectors[i][w] || 0), 0) })).sort((a, b) => b.score - a.score || a.i - b.i);
+  const good = all.filter(c => c.score >= D.min);
+  return { all, past: good.filter(c => c.kind === "past ticket").slice(0, 3), docs: good.filter(c => c.kind === "document").slice(0, 2) };
+}
+function supportCheck(c, type) {
+  if (!c) return ["No contract found", "Confirm the customer before sharing account details."];
+  if (c.end_date < D.today) return ["Contract ended", `The ${c.plan} contract ended on ${c.end_date}. Check with the account manager.`];
+  if (!D.included.Premium.includes(type)) return ["Check by hand", `${c.plan} contract is active, but the type of request is not clear.`];
+  return D.included[c.plan].includes(type) ? ["Included", `${type} is part of the ${c.plan} plan, valid until ${c.end_date}.`] : ["Not included", `${type} is not part of the ${c.plan} plan. Check with the account manager.`];
+}
+function run(t) {
+  const found = search(`${t.subject}. ${t.description}`), best = found.past[0], contract = D.contracts[t.customer_id];
+  const type = best ? best.request_type : "Not clear", [support, why] = supportCheck(contract, type);
+  return { ...t, ...found, contract, type, support, why, problem: best ? best.title : t.subject, solution: best ? best.text : "", sources: best ? [best, ...found.docs.slice(0, 1)] : [] };
+}
+// The note as plain text, exactly as rag.py writes it. Used by the test.
+const noteText = r => [`Requester: ${r.requester}, ${r.contract ? r.contract.customer : "customer not found"}`, `Real problem: ${r.problem}`,
+  `Past solution: ${r.solution || "No similar past ticket found. Please check by hand."}`, `Sources: ${r.sources.map(s => s.id).join(", ") || "none"}`,
+  `Contract: ${r.contract ? `${r.contract.plan}, until ${r.contract.end_date}` : "none found"}`, `Support: ${r.support}. ${r.why}`, "AI suggestion. Check it before you reply to the customer."].join("\n");
+
+const tickets = D.tickets.map(run), state = {}, open = [];
+const get = id => tickets.find(t => t.id === id);
+const st = id => state[id] = state[id] || { solved: false, before: false, panel: "how", mode: "reply", draft: "", msgs: [] };
+const company = r => r.contract ? r.contract.customer : "Not in our records";
+const tone = s => s === "Included" ? "included" : s === "Check by hand" ? "ask" : "stop";
+const pill = s => `<span class="pill ${tone(s)}">${esc(s)}</span>`;
+let at = "", group = "", own = 0, play = null;
+
+document.querySelectorAll(".rail button").forEach(b => { b.innerHTML = svg(b.dataset.go); b.onclick = () => go(b.dataset.go); });
+function go(where) {
+  stopPlay();
+  at = where;
+  if (get(where) && !open.includes(where)) { open.push(where); if (open.length > 4) open.shift(); }
+  document.querySelectorAll(".rail button").forEach(b => b.setAttribute("aria-current", b.dataset.go === where));
+  $("tabs").innerHTML = open.map(id => `<div class="tab ${id === at ? "on" : ""}"><button data-tab="${id}"><b>${esc(get(id).subject)}</b><span>#${id}</span></button><button class="close" data-close="${id}" aria-label="Close ${esc(get(id).subject)}">${svg("x")}</button></div>`).join("")
+    + `<button class="add" data-tab="new">${svg("plus")} New ticket</button>`;
+  $("view").scrollTop = 0; $("view").className = get(where) ? "desk-on" : "";
+  ({ views, results, new: compose }[where] || (() => desk(get(where))))();
+}
+$("tabs").onclick = e => {
+  const b = e.target.closest("button"); if (!b) return;
+  if (b.dataset.tab) return go(b.dataset.tab);
+  open.splice(open.indexOf(b.dataset.close), 1);
+  go(at === b.dataset.close ? open[open.length - 1] || "views" : at);
+};
+const links = () => $("view").querySelectorAll("[data-id]").forEach(b => b.onclick = () => go(b.dataset.id));
+
+// ---- Ticket list ----
+function views() {
+  const kinds = [...new Set(tickets.map(t => t.support))], shown = tickets.filter(t => !group || t.support === group);
+  $("view").innerHTML = `<div class="page"><h1>Tariff tickets</h1><p class="lead">For each ticket, the assistant finds how a similar one was solved and checks the customer's contract. Open one to read its internal note, or click Play to see each step.</p>
+    <div class="filters">${["", ...kinds].map(k => `<button data-kind="${esc(k)}" aria-pressed="${k === group}">${esc(k || "All tickets")} (${tickets.filter(x => !k || x.support === k).length})</button>`).join("")}</div>
+    <table><thead><tr><th class="opt">Status</th><th>Subject</th><th class="opt">Customer</th><th>Closest past problem</th><th>Support</th></tr></thead><tbody>
+    ${shown.map(t => `<tr><td class="opt"><span class="pill ${st(t.id).solved ? "solved" : "open"}">${st(t.id).solved ? "Solved" : "Open"}</span></td><td><button data-id="${t.id}">${esc(t.subject)}</button></td><td class="opt">${esc(company(t))}</td><td>${t.past[0] ? esc(t.problem) : '<span class="fine">Nothing similar found</span>'}</td><td>${pill(t.support)}</td></tr>`).join("")}</tbody></table></div>`;
+  links();
+  $("view").querySelectorAll("[data-kind]").forEach(b => b.onclick = () => { group = b.dataset.kind; views(); });
+}
+
+// ---- Test results ----
+function results() {
+  const name = id => id === "none" ? "Nothing similar" : D.chunks.find(c => c.id === id).title;
+  const miss = tickets.filter(t => t.expected_past_ticket && (t.past[0] ? t.past[0].id : "none") !== t.expected_past_ticket);
+  $("view").innerHTML = `<div class="page"><h1>Test results</h1><p class="lead">${D.tickets.length} made-up tickets with known answers. ${D.mode === "words" ? "This is the free word search. No AI model was used." : "These totals used Gemini vectors. The page itself searches by words."}</p>
+    <table><thead><tr><th>Test tickets</th><th>Right past ticket first</th><th>In the top 3</th></tr></thead><tbody>${Object.entries(D.totals).map(([g, x]) => `<tr><td>${esc(g[0].toUpperCase() + g.slice(1))}</td><td>${x.first} of ${x.tickets}</td><td>${x.top3} of ${x.tickets}</td></tr>`).join("")}</tbody></table>
+    <p>Word search fails when a customer describes the same problem in different words. This is why the real design searches by meaning, with vectors.</p>
+    <h2 class="sm">Tickets this page got wrong</h2><table><thead><tr><th>Subject</th><th>Found</th><th>Should be</th></tr></thead><tbody>${miss.map(t => `<tr><td><button data-id="${t.id}">${esc(t.subject)}</button></td><td>${esc(name(t.past[0] ? t.past[0].id : "none"))}</td><td>${esc(name(t.expected_past_ticket))}</td></tr>`).join("")}</tbody></table></div>`;
+  links();
+}
+
+// ---- New ticket ----
+function compose() {
+  $("view").innerHTML = `<div class="page"><h1>New ticket</h1><p class="lead">Write a ticket as a customer. The search runs in your browser and nothing is sent anywhere.</p><form>
+    <label for="who">Customer</label><select id="who">${Object.values(D.contracts).map(c => `<option value="${esc(c.customer_id)}">${esc(c.customer)}, ${esc(c.plan)} plan</option>`).join("")}<option value="">Not in our records</option></select>
+    <label for="sub">Subject</label><input id="sub" required value="Holiday charged at peak price"><label for="des">Description</label><textarea id="des" required>A public holiday was billed at the peak price. We expected the off-peak price.</textarea>
+    <button class="btn dark">Submit ticket</button></form></div>`;
+  $("view").querySelector("form").onsubmit = e => {
+    e.preventDefault();
+    const t = run({ id: "N" + ++own, requester: "You", customer_id: $("who").value, subject: $("sub").value.trim(), description: $("des").value.trim() });
+    tickets.unshift(t); go(t.id);
+  };
+}
+
+// ---- One ticket ----
+const LAST = 5;
+const captions = [
+  () => "The ticket arrives. The agent does not know the answer yet.",
+  r => `The ticket is compared with ${D.chunks.length} pieces of knowledge: past tickets and documents.`,
+  r => r.past[0] ? "The closest past ticket gives the likely problem and what solved it." : "Nothing is similar enough, so the assistant does not guess.",
+  r => r.sources.length ? "Each source is checked. An answer without a valid source is removed." : "There is no source, so no solution is shown.",
+  r => `The contract is looked up by customer, and a fixed rule decides: ${r.support.toLowerCase()}.`,
+  () => "The internal note is ready. The agent checks it before replying.",
+];
+function stopPlay() { if (play) { clearTimeout(play.timer); play = null; } }
+function step(n) {
+  clearTimeout(play.timer); play.n = n;
+  if (n >= LAST) play.paused = true;
+  desk(get(at));
+  if (!play.paused) play.timer = setTimeout(() => step(n + 1), 3200);
+}
+const initials = s => s.split(" ").slice(0, 2).map(w => w[0]).join("");
+const msg = (cls, av, who, how, body, internal) => `<div class="msg"><div class="av ${cls}">${esc(av)}</div><div class="${internal ? "internal" : ""}"><p class="who"><b>${esc(who)}</b> <span>${how}</span></p>${body}</div></div>`;
+const cite = s => `<button class="cite" data-cite="${esc(s.id)}">${s.kind === "document" ? esc(s.title) : "Ticket " + esc(s.id)}</button>`;
+const box = (label, value, empty) => `<div class="f"><b>${label}</b><div class="box ${empty ? "empty" : ""}">${value}</div></div>`;
+
+const panels = {
+  how(r, n) {
+    const best = r.all.slice(0, 5), under = r.all.filter(c => c.score < D.min).length;
+    const S = [
+      ["Read the ticket", "", `<p>Subject and description from ${esc(company(r))}.</p>`],
+      ["Search the knowledge", "Search", `<p>The five closest of ${D.chunks.length} pieces:</p>${best.map(c => `<div class="fit ${c.score < D.min ? "low" : ""}"><span title="${esc(c.title)}">${esc(c.title)}</span><div class="track"><i style="width:${Math.min(100, c.score * 100).toFixed(0)}%"></i></div><span>${c.score.toFixed(2)}</span></div>`).join("")}<p class="fine">Below ${D.min} is not similar enough. ${under} pieces were left out.</p>`],
+      ["Write from the sources", "AI in the real design", r.past[0] ? `<p>Problem and solution come from past ticket ${esc(r.past[0].id)}. This page repeats the past solution. In the real design, Gemini writes it.</p>` : "<p>No similar past ticket, so there is no solution to write.</p>"],
+      ["Check the sources", "Rule", r.sources.length ? `<p class="check yes">${r.sources.length} valid ${r.sources.length === 1 ? "source" : "sources"}</p>` : '<p class="check bad">No source, so no solution is shown</p>'],
+      ["Check the contract", "Rule", `<p>${pill(r.support)}</p><p>${esc(r.why)}</p>`],
+      ["Write the internal note", "", "<p>Only agents can see it. The agent decides what to send.</p>"],
+    ];
+    const kind = ["", "reads", "reads", "rule", "rule", ""];
+    return `<h2>How the note was made</h2>${S.slice(0, n + 1).map(([t, k, b], i, a) => `<div class="step ${kind[i]} ${i === a.length - 1 ? "last" : ""}" data-n="${i + 1}"><h3>${t}${k ? `<span class="kind">${k}</span>` : ""}</h3>${b}</div>`).join("")}`;
+  },
+  sources(r) {
+    const L = [...r.past, ...r.docs], used = new Set(r.sources.map(s => s.id));
+    return `<h2>What the search found</h2>${L.length ? L.map(c => `<div class="src ${used.has(c.id) ? "used" : ""}" data-src="${esc(c.id)}" tabindex="-1"><div class="top"><span>${c.kind === "document" ? esc(c.source) : "Past ticket " + esc(c.id)}</span><span class="nw">${used.has(c.id) ? "Used, " : ""}similarity ${c.score.toFixed(2)}</span></div><h3>${esc(c.title)}</h3><p>${esc(c.text)}</p></div>`).join("") : '<p class="check bad">Nothing similar enough. The assistant does not guess.</p>'}`;
+  },
+  contract(r) {
+    const c = r.contract, plans = Object.keys(D.included);
+    return `<h2>Contract</h2>${c ? `<p><b>${esc(c.customer)}</b><br>${esc(c.plan)} plan, until ${esc(c.end_date)}</p>` : "<p>This customer is not in the contract table.</p>"}<p>${pill(r.support)}</p><p>${esc(r.why)}</p>
+      <table><thead><tr><th>Request</th>${plans.map(p => `<th>${p}</th>`).join("")}</tr></thead><tbody>${D.included.Premium.map(t => `<tr><td>${t === r.type ? `<b>${t}</b>` : t}</td>${plans.map(p => `<td>${D.included[p].includes(t) ? "Yes" : "No"}</td>`).join("")}</tr>`).join("")}</tbody></table>
+      <p class="fine">The contract is found by customer number, never by similar text. That way, one customer's contract cannot appear for another.</p>`;
+  },
+};
+
+function desk(r) {
+  const s = st(r.id), n = play ? play.n : s.before ? 0 : LAST, on = n >= LAST, v = $("view"), panel = play ? "how" : s.panel;
+  const held = document.activeElement && v.contains(document.activeElement) ? document.activeElement.dataset.key : "";
+  const note = `<dl><dt>Real problem</dt><dd>${esc(r.problem)}</dd><dt>Past solution</dt><dd>${esc(r.solution || "No similar past ticket found. Please check by hand.")}</dd><dt>Sources</dt><dd>${r.sources.map(cite).join("") || "None"}</dd><dt>Contract</dt><dd>${r.contract ? esc(`${r.contract.plan}, until ${r.contract.end_date}`) : "None found"}</dd><dt>Support</dt><dd>${pill(r.support)} ${esc(r.why)}</dd></dl><p class="end">AI suggestion. Check it before you reply to the customer.</p>`;
+  v.innerHTML = `<div class="crumb"><span>${esc(company(r))}</span><span class="opt">${esc(r.requester)}</span><span><i class="pill ${s.solved ? "solved" : "open"}" style="font-style:normal">${s.solved ? "Solved" : "Open"}</i> Ticket #${r.id}</span>
+      <button class="btn playbtn" id="play" data-key="play">${svg("play")} Play</button>
+      <div class="switch" role="group" aria-label="Compare"><button data-before="1" data-key="b1" aria-pressed="${n === 0}">As it arrived</button><button data-before="" data-key="b2" aria-pressed="${on}">With the note</button></div></div>
+    ${play ? `<div class="player"><p role="status"><span class="n">${n + 1} of ${LAST + 1}</span>${esc(captions[n](r))}</p>${on ? "" : `<button id="pause" data-key="pause">${play.paused ? "Continue" : "Pause"}</button><button id="next" data-key="next">Next</button>`}<button id="end" data-key="end">Close</button></div>` : ""}
+    <div class="desk"><div class="props">${box("Requester", esc(r.requester))}${box("Customer", esc(company(r)))}${box("Product", "Tariff")}
+      ${n >= 2 ? box("Type of request", esc(r.type)) : box("Type of request", "Not known yet", true)}${n >= 4 ? box("Contract", r.contract ? esc(r.contract.plan) + " plan" : "None found") + box("Support", pill(r.support)) : box("Contract", "Not checked yet", true) + box("Support", "Not checked yet", true)}</div>
+    <div class="conv"><h2>${esc(r.subject)}</h2><p class="sub">Via email</p><div class="msgs">
+      ${msg("", initials(company(r)), r.requester, "to Support", `<p>${esc(r.description)}</p>`)}
+      ${on ? msg("bot", "AI", "Tariff assistant", "Internal note", note, true) : ""}
+      ${s.msgs.map(m => msg("me", "You", "You", m.mode === "note" ? "Internal note" : "Public reply", `<p>${esc(m.text)}</p>`, m.mode === "note")).join("")}</div>
+      <div class="write ${s.mode === "note" ? "in" : ""}"><select id="mode" aria-label="Reply type"><option value="reply">Public reply</option><option value="note" ${s.mode === "note" ? "selected" : ""}>Internal note</option></select>
+        <textarea id="draft" aria-label="Your message" placeholder="Type a message">${esc(s.draft)}</textarea></div>
+      <div class="bar"><span></span><span><button class="btn" id="send">Send</button> <button class="btn dark" id="solve">${s.solved ? "Reopen" : "Submit as solved"}</button></span></div></div>
+    <aside class="side">${panels[panel](r, n)}</aside>
+    <div class="icons" role="group" aria-label="Side panel">${[["how", "how", "How the note was made"], ["sources", "book", "Sources"], ["contract", "contract", "Contract"]].map(([p, i, t]) => `<button data-panel="${p}" title="${t}" aria-label="${t}" data-key="p${p}" aria-pressed="${panel === p}">${svg(i)}</button>`).join("")}</div></div>`;
+  const redo = () => desk(r);
+  if (play && n > 0) { const x = v.querySelector(".side"); x.scrollTop = x.scrollHeight; }
+  if (held) (v.querySelector(`[data-key="${held}"]`) || $("end") || $("play")).focus();
+  $("play").onclick = () => { stopPlay(); s.before = false; play = { n: 0, paused: false }; step(0); };
+  if (play) {
+    $("end").onclick = () => { stopPlay(); redo(); };
+    if (!on) { $("next").onclick = () => step(n + 1); $("pause").onclick = () => { play.paused = !play.paused; step(n); }; }
+  }
+  v.querySelectorAll("[data-before]").forEach(x => x.onclick = () => { stopPlay(); s.before = !!x.dataset.before; redo(); });
+  v.querySelectorAll("[data-panel]").forEach(x => x.onclick = () => { stopPlay(); s.panel = x.dataset.panel; redo(); });
+  v.querySelectorAll("[data-cite]").forEach(x => x.onclick = () => { stopPlay(); s.panel = "sources"; redo(); const c = [...v.querySelectorAll("[data-src]")].find(y => y.dataset.src === x.dataset.cite); c.scrollIntoView({ block: "nearest" }); c.focus(); });
+  $("draft").oninput = e => s.draft = e.target.value;
+  $("mode").onchange = e => { s.mode = e.target.value; redo(); };
+  $("send").onclick = () => { if (!s.draft.trim()) return $("draft").focus(); s.msgs.push({ mode: s.mode, text: s.draft.trim() }); s.draft = ""; redo(); };
+  $("solve").onclick = () => { s.solved = !s.solved; redo(); };
+}
+go(D.tickets[0].id);
 </script></body></html>

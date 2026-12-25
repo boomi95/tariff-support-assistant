@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Author** | Boominathan R M |
-| **Version** | 1.1, portfolio edition |
+| **Version** | 2.0, portfolio edition |
 | **Author's role in the original** | Built the assistant in n8n: connected the systems, loaded the knowledge and delivered the result to Zendesk |
 | **Status** | Original assistant went live. This document and repository are a rebuild |
 | **Related files** | `README.md`, `n8n/`, `supabase/setup.sql`, `rag.py`, `report.html` |
@@ -106,9 +106,15 @@ The contract is also checked separately, so work may start on a request that the
 
 ### 7.1 Architecture
 
-![Solution architecture: a manually initiated load sends solved tickets, documents and contracts through Gemini embedding into Supabase. For each ticket, Gemini uses similar knowledge to write a Zendesk internal note](images/solution-architecture.png)
+![Solution architecture in two flows. A: knowledge is split, turned into vectors by Gemini and stored in Supabase. B: a ticket is compared with it, Gemini writes an answer, two fixed checks run and a Zendesk internal note is added](images/solution-architecture.png)
 
-The diagram is a simplified view in the n8n AI Agent layout. In the demo workflow, the search, the Gemini call and the note are separate steps, so that each one can be tested. Supabase stores the vectors in a Postgres column through the pgvector extension. In the original, contract information was loaded with the other knowledge. In the demo it has its own table and an exact check between Gemini and the internal note, for the reasons in section 7.4.
+Two n8n workflows run flows A and B. Parts marked "Added in rebuild" were not in the original. Supabase stores the vectors in a Postgres column through the pgvector extension. In the original, contract information was loaded with the other knowledge. In the demo it has its own table and an exact check between Gemini and the internal note, for the reasons in section 7.4.
+
+The same design in the n8n AI Agent layout:
+
+![The assistant as an n8n AI Agent, with Gemini and the Supabase vector store attached](images/n8n-agent-view.png)
+
+This is a simplified view. In the demo workflow, the search, the Gemini call and the note are separate steps, so that each one can be tested.
 
 ### 7.2 Loading the knowledge
 
@@ -142,7 +148,13 @@ The plans and rules are made up for the demo. An expired contract, an unknown cu
 
 A similarity search can return the contract of a different customer with a similar text. An exact lookup cannot, so contracts are kept out of the vector search.
 
-### 7.5 Data model
+### 7.5 Demo screen
+
+![Demo screen: ticket fields on the left, the conversation with the internal note in the middle and the steps behind the note on the right](images/demo.png)
+
+The screen follows the Zendesk agent layout. It shows each ticket as it arrived and with the note, the similarity of every source found, and the contract rule that was applied. A Play button shows the steps one at a time. The page is a demo and is not connected to Zendesk.
+
+### 7.6 Data model
 
 | Table | Columns |
 |---|---|
@@ -167,6 +179,7 @@ All data is synthetic. These results describe the demo, not the original assista
 |---|---|
 | Word search, 20 tickets with wording similar to a past ticket | 20 of 20 right past ticket first |
 | Word search, 10 tickets with different wording | 2 of 10 right first, 5 of 10 in the top 3 |
+| Demo page against the Python version, all 30 internal notes | 30 of 30 identical |
 | Contract result, all 30 tickets | 30 of 30 correct. In 4 of these the request type was wrong, but the result was the same |
 | Both n8n workflows, run in n8n with a Postgres and pgvector test database | Passed. 40 chunks after the first load and 40 after the second |
 | Notes from n8n for five cases: included, not included, ended, unknown customer, nothing similar | Passed |
