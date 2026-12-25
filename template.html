@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Tariff support assistant</title><style>
+:root{--ink:#1c2430;--mute:#5b6675;--line:#dde2e9;--bg:#f4f6f8;--main:#1f5fa8;--soft:#e8f0fa;--good:#1d7046;--bad:#b3263e}
+*{box-sizing:border-box}body{margin:0;font:15px/1.5 "Segoe UI",system-ui,sans-serif;color:var(--ink);background:var(--bg)}
+header{background:#fff;border-bottom:1px solid var(--line);padding:16px 24px}h1{font-size:20px;margin:0}h2{font-size:16px;margin:0 0 10px}header p{margin:2px 0 0;color:var(--mute)}
+main{padding:20px 24px;max-width:1300px;margin:auto;display:grid;grid-template-columns:380px 1fr;gap:16px;align-items:start}@media(max-width:900px){main{grid-template-columns:1fr}}
+.box{background:#fff;border:1px solid var(--line);border-radius:8px;padding:16px;margin-bottom:16px;overflow-wrap:anywhere}
+label{display:grid;gap:4px;font-size:13px;color:var(--mute);margin-bottom:12px}select,input,textarea{font:inherit;color:var(--ink);background:#fff;border:1px solid #b9c2ce;border-radius:6px;padding:8px 10px;width:100%}textarea{min-height:110px}
+button{font:inherit;font-weight:600;background:var(--main);color:#fff;border:0;border-radius:6px;padding:10px 16px;cursor:pointer}:focus-visible{outline:3px solid #8bb6ea;outline-offset:1px}
+dl{display:grid;grid-template-columns:130px 1fr;gap:8px 14px;margin:0}dt{color:var(--mute)}dd{margin:0}.pill{font-weight:600;border-radius:4px;padding:1px 8px;background:#e2f3e9;color:var(--good)}.pill.no{background:#fbe3e7;color:var(--bad)}
+.src{border-top:1px solid var(--line);padding:10px 0}.src p{margin:2px 0}.src small,.note{color:var(--mute)}.wrap{overflow-x:auto}table{border-collapse:collapse;width:100%}th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line)}th{font-size:13px;color:var(--mute)}
+</style></head><body><header><h1>Tariff support assistant</h1><p>Demo with made-up customers, contracts and tickets. This page searches by words. The n8n version searches by meaning, with Gemini vectors.</p></header>
+<main><div><div class="box"><h2>New ticket</h2><label>Example<select id="ex"></select></label><label>Customer<select id="cu"></select></label><label>Subject<input id="su"></label><label>Description<textarea id="de"></textarea></label><button id="go">Create internal note</button></div>
+<div class="box"><h2>Test results</h2><div class="wrap"><table id="tt"></table></div><p class="note" id="tn"></p></div></div>
+<div><div class="box"><h2>Zendesk internal note</h2><dl id="note"></dl></div><div class="box"><h2>What the search found</h2><div id="src"></div></div></div></main>
+<script>
+const D=/*DATA*/null,$=i=>document.getElementById(i),esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const stop=new Set(D.stop),words=t=>(t.toLowerCase().match(/[a-z0-9]+/g)||[]).filter(w=>!stop.has(w)).map(w=>w.slice(0,5));
+// Same search and rules as rag.py
+function search(text){const n={};words(text).forEach(w=>n[w]=(n[w]||0)+1);const q={};let z=0;for(const w in n)if(Object.hasOwn(D.idf,w)){q[w]=(1+Math.log(n[w]))*D.idf[w];z+=q[w]**2}z=Math.sqrt(z)||1;
+const r=D.chunks.map((c,i)=>({...c,score:Object.keys(q).reduce((a,w)=>a+q[w]/z*(D.vectors[i][w]||0),0),i})).filter(c=>c.score>=D.min).sort((a,b)=>b.score-a.score||a.i-b.i);return{past:r.filter(c=>c.kind==="past ticket").slice(0,3),docs:r.filter(c=>c.kind==="document").slice(0,2)}}
+function support(c,type){if(!c)return["No contract found","Confirm the customer before sharing account details."];if(c.end_date<D.today)return["Contract ended",`The ${c.plan} contract ended on ${c.end_date}. Check with the account manager.`];if(!D.included.Premium.includes(type))return["Check by hand",`${c.plan} contract is active, but the type of request is not clear.`];return D.included[c.plan].includes(type)?["Included",`${type} is part of the ${c.plan} plan, valid until ${c.end_date}.`]:["Not included",`${type} is not part of the ${c.plan} plan. Check with the account manager.`]}
+let who="";
+function run(){const s=$("su").value,{past,docs}=search(`${s}. ${$("de").value}`),b=past[0],c=D.contracts[$("cu").value],[st,why]=support(c,b?b.request_type:"Not clear");
+const row=(k,v)=>`<dt>${k}</dt><dd>${v}</dd>`;$("note").innerHTML=row("Requester",esc(`${who||"New requester"}, ${c?c.customer:"customer not found"}`))+row("Real problem",esc(b?b.title:s))+row("Past solution",b?esc(b.text):"No similar past ticket found. Please check by hand.")+row("Sources",esc(b?[b.id,...docs.slice(0,1).map(d=>d.id)].join(", "):"none"))+row("Contract",c?esc(`${c.plan}, until ${c.end_date}`):"none found")+row("Support",`<span class="pill ${st==="Included"?"":"no"}">${st}</span> ${esc(why)}`)+row("","AI suggestion. Check it before you reply to the customer.");
+$("src").innerHTML=[...past,...docs].map(x=>`<div class="src"><p><b>${esc(x.title)}</b></p><p>${esc(x.text)}</p><small>${x.kind==="document"?esc(x.source):"Past ticket "+esc(x.id)}, similarity ${x.score.toFixed(2)}</small></div>`).join("")||'<p class="note">Nothing similar enough. The assistant does not guess.</p>'}
+function load(){const t=D.tickets.find(t=>t.id===$("ex").value);if(t){$("su").value=t.subject;$("de").value=t.description;$("cu").value=D.contracts[t.customer_id]?t.customer_id:"";who=t.requester}else{$("su").value=$("de").value="";who="";$("su").focus()}run()}
+$("ex").innerHTML=[...new Set(D.tickets.map(t=>t.set))].map(g=>`<optgroup label="${g[0].toUpperCase()+g.slice(1)}">${D.tickets.filter(t=>t.set===g).map(t=>`<option value="${t.id}">${esc(t.subject)}</option>`).join("")}</optgroup>`).join("")+'<option value="">Write your own</option>';
+$("cu").innerHTML=Object.values(D.contracts).map(c=>`<option value="${c.customer_id}">${esc(c.customer)}, ${c.plan}</option>`).join("")+'<option value="">Not in our records</option>';
+$("tt").innerHTML="<tr><th>Tickets</th><th>Right past ticket first</th><th>In top 3</th></tr>"+Object.entries(D.totals).map(([g,x])=>`<tr><td>${esc(g[0].toUpperCase()+g.slice(1))}</td><td>${x.first} of ${x.tickets}</td><td>${x.top3} of ${x.tickets}</td></tr>`).join("");
+$("tn").textContent=D.mode==="words"?"Word search fails when a customer describes the same problem in different words. This is why the real design uses vectors.":"These results used Gemini vectors.";
+$("ex").onchange=load;$("go").onclick=run;$("cu").onchange=run;load();
+</script></body></html>

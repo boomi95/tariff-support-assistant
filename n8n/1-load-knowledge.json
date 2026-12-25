@@ -1,0 +1,312 @@
+{
+  "name": "Tariff assistant 1: load knowledge",
+  "nodes": [
+    {
+      "id": "n1",
+      "name": "Manual start",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {}
+    },
+    {
+      "id": "n2",
+      "name": "Clear old knowledge",
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        220,
+        0
+      ],
+      "parameters": {
+        "operation": "delete",
+        "tableId": "documents",
+        "filterType": "string",
+        "filterString": "id=gt.0"
+      },
+      "credentials": {
+        "supabaseApi": {
+          "id": "supabase1",
+          "name": "Supabase account"
+        }
+      },
+      "alwaysOutputData": true
+    },
+    {
+      "id": "n3",
+      "name": "Sample knowledge",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        440,
+        0
+      ],
+      "parameters": {
+        "jsCode": "// Made-up knowledge: document sections and solved tickets.\n// To use your own, connect the disabled source steps below and return the same fields.\nconst items = [\n {\n  \"text\": \"Cost calculator behaviour: Inputs\\nThe calculator needs an address or zip code, a rate plan, usage in kWh and a date range. If no plan is sent, it uses the default residential plan of the utility.\",\n  \"ref\": \"confluence-calculator: Inputs\",\n  \"kind\": \"document\",\n  \"source\": \"Confluence\",\n  \"title\": \"Cost calculator behaviour: Inputs\",\n  \"request_type\": \"\"\n },\n {\n  \"text\": \"Cost calculator behaviour: Taxes and fixed fees\\nTaxes are not included unless the request asks for them. Fixed monthly fees are split by day when the date range is less than a full month.\",\n  \"ref\": \"confluence-calculator: Taxes and fixed fees\",\n  \"kind\": \"document\",\n  \"source\": \"Confluence\",\n  \"title\": \"Cost calculator behaviour: Taxes and fixed fees\",\n  \"request_type\": \"\"\n },\n {\n  \"text\": \"Cost calculator behaviour: Rounding\\nEach line item is rounded to two decimals only at the end. Small differences of one or two cents against a printed bill are expected.\",\n  \"ref\": \"confluence-calculator: Rounding\",\n  \"kind\": \"document\",\n  \"source\": \"Confluence\",\n  \"title\": \"Cost calculator behaviour: Rounding\",\n  \"request_type\": \"\"\n },\n {\n  \"text\": \"Cost calculator behaviour: Missing line items\\nIf a line item is missing, the total is lower than the bill. Compare the charge names on the bill with the plan, then raise a tariff correction.\",\n  \"ref\": \"confluence-calculator: Missing line items\",\n  \"kind\": \"document\",\n  \"source\": \"Confluence\",\n  \"title\": \"Cost calculator behaviour: Missing line items\",\n  \"request_type\": \"\"\n },\n {\n  \"text\": \"Coverage and effective dates: Coverage\\nThe tariff database covers electricity plans of listed utilities. Gas and water plans are not covered. A small municipal utility can be requested as a tariff addition.\",\n  \"ref\": \"confluence-coverage: Coverage\",\n  \"kind\": \"document\",\n  \"source\": \"Confluence\",\n  \"title\": \"Coverage and effective dates: Coverage\",\n  \"request_type\": \"\"\n },\n {\n  \"text\": \"Coverage and effective dates: Effective dates\\nEvery price has a start date. When a utility announces a new rate, it is loaded with a future start date. A calculation before that date uses the old price.\",\n  \"ref\": \"confluence-coverage: Effective dates\",\n  \"kind\": \"document\",\n  \"source\": \"Confluence\",\n  \"title\": \"Coverage and effective dates: Effective dates\",\n  \"request_type\": \"\"\n },\n {\n  \"text\": \"Coverage and effective dates: Zip code mapping\\nOne zip code can belong to two utilities. The service returns both and the customer must choose. If no utility appears, the zip code has not been mapped.\",\n  \"ref\": \"confluence-coverage: Zip code mapping\",\n  \"kind\": \"document\",\n  \"source\": \"Confluence\",\n  \"title\": \"Coverage and effective dates: Zip code mapping\",\n  \"request_type\": \"\"\n },\n {\n  \"text\": \"Rate types in the tariff model: Tiered rates\\nA tiered rate charges a different price as usage grows in the month. The first block, for example 0 to 500 kWh, has one price. Usage above the block has the next price. The model stores each block limit and price.\",\n  \"ref\": \"confluence-rate-types: Tiered rates\",\n  \"kind\": \"document\",\n  \"source\": \"Confluence\",\n  \"title\": \"Rate types in the tariff model: Tiered rates\",\n  \"request_type\": \"\"\n },\n {\n  \"text\": \"Rate types in the tariff model: Time of use rates\\nA time of use rate changes with the hour and season. Peak, off-peak and shoulder hours follow the local time of the utility, not the time zone of the customer. Weekends and public holidays normally use off-peak prices.\",\n  \"ref\": \"confluence-rate-types: Time of use rates\",\n  \"kind\": \"document\",\n  \"source\": \"Confluence\",\n  \"title\": \"Rate types in the tariff model: Time of use rates\",\n  \"request_type\": \"\"\n },\n {\n  \"text\": \"Rate types in the tariff model: Demand charges\\nA demand charge depends on the highest power drawn in a 15 minute interval in the month. It is measured in kW, not kWh. The calculator needs interval data. If only monthly usage is sent, the demand charge is zero.\",\n  \"ref\": \"confluence-rate-types: Demand charges\",\n  \"kind\": \"document\",\n  \"source\": \"Confluence\",\n  \"title\": \"Rate types in the tariff model: Demand charges\",\n  \"request_type\": \"\"\n },\n {\n  \"text\": \"API behaviour and known limits: Request limits\\nThe API accepts 60 requests per minute for each key. Above this it returns error 429. Wait for a minute or combine locations in one bulk request.\",\n  \"ref\": \"drive-api-behaviour: Request limits\",\n  \"kind\": \"document\",\n  \"source\": \"Google Drive\",\n  \"title\": \"API behaviour and known limits: Request limits\",\n  \"request_type\": \"\"\n },\n {\n  \"text\": \"API behaviour and known limits: Keys\\nError 401 means that the key is wrong or expired. Customers can create a new key on the account page. Never ask a customer to send a key in a ticket.\",\n  \"ref\": \"drive-api-behaviour: Keys\",\n  \"kind\": \"document\",\n  \"source\": \"Google Drive\",\n  \"title\": \"API behaviour and known limits: Keys\",\n  \"request_type\": \"\"\n },\n {\n  \"text\": \"API behaviour and known limits: Date format\\nDates must be in year-month-day format with a time zone. A date without a time zone is read as UTC, which can move usage into the wrong peak hour.\",\n  \"ref\": \"drive-api-behaviour: Date format\",\n  \"kind\": \"document\",\n  \"source\": \"Google Drive\",\n  \"title\": \"API behaviour and known limits: Date format\",\n  \"request_type\": \"\"\n },\n {\n  \"text\": \"Custom tariff modelling: Private contract rates\\nLarge sites often have a negotiated rate that is not public. It can be modelled as a private tariff, visible only to that customer. We need the signed rate sheet and one sample bill.\",\n  \"ref\": \"drive-custom-modelling: Private contract rates\",\n  \"kind\": \"document\",\n  \"source\": \"Google Drive\",\n  \"title\": \"Custom tariff modelling: Private contract rates\",\n  \"request_type\": \"\"\n },\n {\n  \"text\": \"Custom tariff modelling: Time needed\\nA private tariff normally takes ten working days, including one check against the sample bill.\",\n  \"ref\": \"drive-custom-modelling: Time needed\",\n  \"kind\": \"document\",\n  \"source\": \"Google Drive\",\n  \"title\": \"Custom tariff modelling: Time needed\",\n  \"request_type\": \"\"\n },\n {\n  \"text\": \"Solar and net metering guide: Net metering\\nUnder net metering, exported solar energy gets a credit at the retail price. The credit rolls over to the next month.\",\n  \"ref\": \"drive-solar-export: Net metering\",\n  \"kind\": \"document\",\n  \"source\": \"Google Drive\",\n  \"title\": \"Solar and net metering guide: Net metering\",\n  \"request_type\": \"\"\n },\n {\n  \"text\": \"Solar and net metering guide: Net billing\\nUnder net billing, exported energy gets a lower export price that changes by hour. Solar customers who joined after the cut-off date of their utility are on net billing.\",\n  \"ref\": \"drive-solar-export: Net billing\",\n  \"kind\": \"document\",\n  \"source\": \"Google Drive\",\n  \"title\": \"Solar and net metering guide: Net billing\",\n  \"request_type\": \"\"\n },\n {\n  \"text\": \"Solar and net metering guide: Common mistakes\\nExported energy must be sent as negative usage. If it is sent as positive usage, the cost goes up instead of down.\",\n  \"ref\": \"drive-solar-export: Common mistakes\",\n  \"kind\": \"document\",\n  \"source\": \"Google Drive\",\n  \"title\": \"Solar and net metering guide: Common mistakes\",\n  \"request_type\": \"\"\n },\n {\n  \"text\": \"Peak price is applied at the wrong hour\\nThe usage was sent without a time zone, so it was read as UTC. The customer added the local time zone and the peak hours matched.\",\n  \"ref\": \"2001\",\n  \"kind\": \"past ticket\",\n  \"source\": \"Zendesk\",\n  \"title\": \"Peak price is applied at the wrong hour\",\n  \"request_type\": \"Question\"\n },\n {\n  \"text\": \"Calculated cost is lower than the bill\\nThe fuel adjustment line item was missing in the plan. The tariff team added it and the total matched the bill.\",\n  \"ref\": \"2002\",\n  \"kind\": \"past ticket\",\n  \"source\": \"Zendesk\",\n  \"title\": \"Calculated cost is lower than the bill\",\n  \"request_type\": \"Correction\"\n },\n {\n  \"text\": \"Off-peak price is not used on a public holiday\\nThe holiday list of the utility was not updated. We added the missing holiday and recalculated.\",\n  \"ref\": \"2003\",\n  \"kind\": \"past ticket\",\n  \"source\": \"Zendesk\",\n  \"title\": \"Off-peak price is not used on a public holiday\",\n  \"request_type\": \"Correction\"\n },\n {\n  \"text\": \"New summer rate is not showing\\nThe utility published the rate with a start date of next month. The customer was using today's date. The new price appears from the start date.\",\n  \"ref\": \"2004\",\n  \"kind\": \"past ticket\",\n  \"source\": \"Zendesk\",\n  \"title\": \"New summer rate is not showing\",\n  \"request_type\": \"Question\"\n },\n {\n  \"text\": \"Solar customer cost went up after adding exports\\nExported energy was sent as positive usage. The customer sent it as negative usage and the credit appeared.\",\n  \"ref\": \"2005\",\n  \"kind\": \"past ticket\",\n  \"source\": \"Zendesk\",\n  \"title\": \"Solar customer cost went up after adding exports\",\n  \"request_type\": \"Question\"\n },\n {\n  \"text\": \"Export credit is still on the old net metering rule\\nThe site joined after the cut-off date, so net billing applies. We moved the site to the net billing plan.\",\n  \"ref\": \"2006\",\n  \"kind\": \"past ticket\",\n  \"source\": \"Zendesk\",\n  \"title\": \"Export credit is still on the old net metering rule\",\n  \"request_type\": \"Correction\"\n },\n {\n  \"text\": \"No utility found for a zip code\\nThe zip code was new and not mapped. We mapped it to the local utility and tested the lookup.\",\n  \"ref\": \"2007\",\n  \"kind\": \"past ticket\",\n  \"source\": \"Zendesk\",\n  \"title\": \"No utility found for a zip code\",\n  \"request_type\": \"Correction\"\n },\n {\n  \"text\": \"Two utilities returned for one zip code\\nBoth utilities serve that area. The customer chose the utility named on the bill and saved the choice.\",\n  \"ref\": \"2008\",\n  \"kind\": \"past ticket\",\n  \"source\": \"Zendesk\",\n  \"title\": \"Two utilities returned for one zip code\",\n  \"request_type\": \"Question\"\n },\n {\n  \"text\": \"Demand charge shows zero\\nOnly monthly usage was sent. The customer sent 15 minute interval data and the demand charge was calculated.\",\n  \"ref\": \"2009\",\n  \"kind\": \"past ticket\",\n  \"source\": \"Zendesk\",\n  \"title\": \"Demand charge shows zero\",\n  \"request_type\": \"Question\"\n },\n {\n  \"text\": \"Add a small municipal utility\\nThe utility was not in the database. We collected the public rate sheet and added three plans in eight working days.\",\n  \"ref\": \"2010\",\n  \"kind\": \"past ticket\",\n  \"source\": \"Zendesk\",\n  \"title\": \"Add a small municipal utility\",\n  \"request_type\": \"Addition\"\n },\n {\n  \"text\": \"Add an electric vehicle charging plan\\nThe overnight EV plan was public but not loaded. We added the plan with its off-peak window.\",\n  \"ref\": \"2011\",\n  \"kind\": \"past ticket\",\n  \"source\": \"Zendesk\",\n  \"title\": \"Add an electric vehicle charging plan\",\n  \"request_type\": \"Addition\"\n },\n {\n  \"text\": \"API returns error 429 when loading many sites\\nThe customer sent 300 requests in a minute. We suggested one bulk request and the error stopped.\",\n  \"ref\": \"2012\",\n  \"kind\": \"past ticket\",\n  \"source\": \"Zendesk\",\n  \"title\": \"API returns error 429 when loading many sites\",\n  \"request_type\": \"Question\"\n },\n {\n  \"text\": \"API returns error 401 since this morning\\nThe key had expired. The customer created a new key on the account page.\",\n  \"ref\": \"2013\",\n  \"kind\": \"past ticket\",\n  \"source\": \"Zendesk\",\n  \"title\": \"API returns error 401 since this morning\",\n  \"request_type\": \"Question\"\n },\n {\n  \"text\": \"Model our negotiated rate for a factory\\nThe customer shared the signed rate sheet and a sample bill. We created a private tariff and checked it against the bill.\",\n  \"ref\": \"2014\",\n  \"kind\": \"past ticket\",\n  \"source\": \"Zendesk\",\n  \"title\": \"Model our negotiated rate for a factory\",\n  \"request_type\": \"Custom modelling\"\n },\n {\n  \"text\": \"Monthly fixed fee looks too low\\nThe date range covered 12 days, so the fixed fee was split by day. This is expected. A full month shows the full fee.\",\n  \"ref\": \"2015\",\n  \"kind\": \"past ticket\",\n  \"source\": \"Zendesk\",\n  \"title\": \"Monthly fixed fee looks too low\",\n  \"request_type\": \"Question\"\n },\n {\n  \"text\": \"Total differs from the bill by one cent\\nThe calculator rounds only at the end. A difference of one or two cents is expected.\",\n  \"ref\": \"2016\",\n  \"kind\": \"past ticket\",\n  \"source\": \"Zendesk\",\n  \"title\": \"Total differs from the bill by one cent\",\n  \"request_type\": \"Question\"\n },\n {\n  \"text\": \"Taxes are missing in the calculated cost\\nTaxes are not included by default. The customer switched on the tax option in the request.\",\n  \"ref\": \"2017\",\n  \"kind\": \"past ticket\",\n  \"source\": \"Zendesk\",\n  \"title\": \"Taxes are missing in the calculated cost\",\n  \"request_type\": \"Question\"\n },\n {\n  \"text\": \"Second usage block has the wrong price\\nThe limit of the first block was loaded as 400 kWh instead of 500 kWh. We corrected the tier limit.\",\n  \"ref\": \"2018\",\n  \"kind\": \"past ticket\",\n  \"source\": \"Zendesk\",\n  \"title\": \"Second usage block has the wrong price\",\n  \"request_type\": \"Correction\"\n },\n {\n  \"text\": \"Commercial site gets a residential price\\nNo plan was sent, so the default residential plan was used. The customer sent the commercial plan code.\",\n  \"ref\": \"2019\",\n  \"kind\": \"past ticket\",\n  \"source\": \"Zendesk\",\n  \"title\": \"Commercial site gets a residential price\",\n  \"request_type\": \"Question\"\n },\n {\n  \"text\": \"Customer asks for gas tariffs\\nGas plans are not covered. We explained the coverage and recorded the request for the product team.\",\n  \"ref\": \"2020\",\n  \"kind\": \"past ticket\",\n  \"source\": \"Zendesk\",\n  \"title\": \"Customer asks for gas tariffs\",\n  \"request_type\": \"Question\"\n },\n {\n  \"text\": \"Winter price is missing for one plan\\nThe winter season was not loaded for the plan. We added the season and its prices.\",\n  \"ref\": \"2021\",\n  \"kind\": \"past ticket\",\n  \"source\": \"Zendesk\",\n  \"title\": \"Winter price is missing for one plan\",\n  \"request_type\": \"Correction\"\n },\n {\n  \"text\": \"Bulk upload of locations fails\\nTwo rows had an empty address. The customer corrected the rows and the upload worked.\",\n  \"ref\": \"2022\",\n  \"kind\": \"past ticket\",\n  \"source\": \"Zendesk\",\n  \"title\": \"Bulk upload of locations fails\",\n  \"request_type\": \"Question\"\n }\n];\nreturn items.map(json => ({ json }));\n"
+      },
+      "executeOnce": true
+    },
+    {
+      "id": "n4",
+      "name": "Store in Supabase",
+      "type": "@n8n/n8n-nodes-langchain.vectorStoreSupabase",
+      "typeVersion": 1.3,
+      "position": [
+        660,
+        0
+      ],
+      "parameters": {
+        "mode": "insert",
+        "tableName": {
+          "__rl": true,
+          "mode": "list",
+          "value": "documents"
+        },
+        "options": {
+          "queryName": "match_documents"
+        }
+      },
+      "credentials": {
+        "supabaseApi": {
+          "id": "supabase1",
+          "name": "Supabase account"
+        }
+      }
+    },
+    {
+      "id": "n5",
+      "name": "Gemini vectors",
+      "type": "@n8n/n8n-nodes-langchain.embeddingsGoogleGemini",
+      "typeVersion": 1,
+      "position": [
+        620,
+        240
+      ],
+      "parameters": {
+        "modelName": "models/gemini-embedding-001"
+      },
+      "credentials": {
+        "googlePalmApi": {
+          "id": "gemini1",
+          "name": "Google Gemini account"
+        }
+      }
+    },
+    {
+      "id": "n6",
+      "name": "Read text and labels",
+      "type": "@n8n/n8n-nodes-langchain.documentDefaultDataLoader",
+      "typeVersion": 1.1,
+      "position": [
+        820,
+        240
+      ],
+      "parameters": {
+        "jsonMode": "expressionData",
+        "jsonData": "={{ $json.text }}",
+        "textSplittingMode": "custom",
+        "options": {
+          "metadata": {
+            "metadataValues": [
+              {
+                "name": "ref",
+                "value": "={{ $json.ref }}"
+              },
+              {
+                "name": "kind",
+                "value": "={{ $json.kind }}"
+              },
+              {
+                "name": "source",
+                "value": "={{ $json.source }}"
+              },
+              {
+                "name": "title",
+                "value": "={{ $json.title }}"
+              },
+              {
+                "name": "request_type",
+                "value": "={{ $json.request_type }}"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": "n7",
+      "name": "Split long text",
+      "type": "@n8n/n8n-nodes-langchain.textSplitterRecursiveCharacterTextSplitter",
+      "typeVersion": 1,
+      "position": [
+        820,
+        440
+      ],
+      "parameters": {
+        "chunkSize": 1500,
+        "chunkOverlap": 150,
+        "options": {}
+      }
+    },
+    {
+      "id": "n8",
+      "name": "Solved Zendesk tickets",
+      "type": "n8n-nodes-base.zendesk",
+      "typeVersion": 1,
+      "position": [
+        0,
+        300
+      ],
+      "parameters": {
+        "resource": "ticket",
+        "operation": "getAll",
+        "limit": 100,
+        "options": {
+          "status": "solved"
+        }
+      },
+      "disabled": true
+    },
+    {
+      "id": "n9",
+      "name": "Confluence pages",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        0,
+        480
+      ],
+      "parameters": {
+        "url": "https://YOUR-SITE.atlassian.net/wiki/api/v2/pages?body-format=storage&limit=50",
+        "options": {}
+      },
+      "disabled": true
+    },
+    {
+      "id": "n10",
+      "name": "Selected Drive files",
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        0,
+        660
+      ],
+      "parameters": {
+        "resource": "fileFolder",
+        "operation": "search",
+        "queryString": "tariff",
+        "limit": 50,
+        "filter": {},
+        "options": {}
+      },
+      "disabled": true
+    },
+    {
+      "id": "n11",
+      "name": "Note 11",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -60,
+        -220
+      ],
+      "parameters": {
+        "content": "## 1. Load the knowledge\nRun manually when the documents change. It clears the old rows first, so nothing is stored twice.\n\nAdd your Supabase and Gemini keys in **Credentials**, never in a step.",
+        "width": 560,
+        "height": 170
+      }
+    },
+    {
+      "id": "n12",
+      "name": "Note 12",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        220,
+        300
+      ],
+      "parameters": {
+        "content": "### Your real sources\nThese three steps are switched off. Connect them in place of **Sample knowledge**. Remove personal details before you store any text.",
+        "width": 340,
+        "height": 300
+      }
+    }
+  ],
+  "connections": {
+    "Manual start": {
+      "main": [
+        [
+          {
+            "node": "Clear old knowledge",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Clear old knowledge": {
+      "main": [
+        [
+          {
+            "node": "Sample knowledge",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Sample knowledge": {
+      "main": [
+        [
+          {
+            "node": "Store in Supabase",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Gemini vectors": {
+      "ai_embedding": [
+        [
+          {
+            "node": "Store in Supabase",
+            "type": "ai_embedding",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read text and labels": {
+      "ai_document": [
+        [
+          {
+            "node": "Store in Supabase",
+            "type": "ai_document",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Split long text": {
+      "ai_textSplitter": [
+        [
+          {
+            "node": "Read text and labels",
+            "type": "ai_textSplitter",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {},
+  "id": "tariffload000001"
+}

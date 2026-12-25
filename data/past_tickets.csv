@@ -1,0 +1,23 @@
+id,problem,solution,request_type
+2001,Peak price is applied at the wrong hour,"The usage was sent without a time zone, so it was read as UTC. The customer added the local time zone and the peak hours matched.",Question
+2002,Calculated cost is lower than the bill,The fuel adjustment line item was missing in the plan. The tariff team added it and the total matched the bill.,Correction
+2003,Off-peak price is not used on a public holiday,The holiday list of the utility was not updated. We added the missing holiday and recalculated.,Correction
+2004,New summer rate is not showing,The utility published the rate with a start date of next month. The customer was using today's date. The new price appears from the start date.,Question
+2005,Solar customer cost went up after adding exports,Exported energy was sent as positive usage. The customer sent it as negative usage and the credit appeared.,Question
+2006,Export credit is still on the old net metering rule,"The site joined after the cut-off date, so net billing applies. We moved the site to the net billing plan.",Correction
+2007,No utility found for a zip code,The zip code was new and not mapped. We mapped it to the local utility and tested the lookup.,Correction
+2008,Two utilities returned for one zip code,Both utilities serve that area. The customer chose the utility named on the bill and saved the choice.,Question
+2009,Demand charge shows zero,Only monthly usage was sent. The customer sent 15 minute interval data and the demand charge was calculated.,Question
+2010,Add a small municipal utility,The utility was not in the database. We collected the public rate sheet and added three plans in eight working days.,Addition
+2011,Add an electric vehicle charging plan,The overnight EV plan was public but not loaded. We added the plan with its off-peak window.,Addition
+2012,API returns error 429 when loading many sites,The customer sent 300 requests in a minute. We suggested one bulk request and the error stopped.,Question
+2013,API returns error 401 since this morning,The key had expired. The customer created a new key on the account page.,Question
+2014,Model our negotiated rate for a factory,The customer shared the signed rate sheet and a sample bill. We created a private tariff and checked it against the bill.,Custom modelling
+2015,Monthly fixed fee looks too low,"The date range covered 12 days, so the fixed fee was split by day. This is expected. A full month shows the full fee.",Question
+2016,Total differs from the bill by one cent,The calculator rounds only at the end. A difference of one or two cents is expected.,Question
+2017,Taxes are missing in the calculated cost,Taxes are not included by default. The customer switched on the tax option in the request.,Question
+2018,Second usage block has the wrong price,The limit of the first block was loaded as 400 kWh instead of 500 kWh. We corrected the tier limit.,Correction
+2019,Commercial site gets a residential price,"No plan was sent, so the default residential plan was used. The customer sent the commercial plan code.",Question
+2020,Customer asks for gas tariffs,Gas plans are not covered. We explained the coverage and recorded the request for the product team.,Question
+2021,Winter price is missing for one plan,The winter season was not loaded for the plan. We added the season and its prices.,Correction
+2022,Bulk upload of locations fails,Two rows had an empty address. The customer corrected the rows and the upload worked.,Question

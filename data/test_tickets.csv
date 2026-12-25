@@ -1,0 +1,31 @@
+id,set,customer_id,requester,subject,description,expected_past_ticket,expected_request_type,expected_support
+3001,similar wording,C02,Asha R.,Peak hours look shifted,The peak price starts five hours early in our results. The usage file has no time zone in the dates.,2001,Question,Included
+3002,similar wording,C01,Vikram S.,Cost below the actual bill,Your total is less than what the bill says. One charge called fuel adjustment is not in your list.,2002,Correction,Included
+3003,similar wording,C03,Meera K.,Need the overnight EV plan,We need the electric vehicle overnight charging plan of our utility. It is not in the list.,2011,Addition,Not included
+3004,similar wording,C04,Rahul D.,Zip code gives nothing,"When we enter the zip code for our new store, no utility comes back.",2007,Correction,Contract ended
+3005,similar wording,C06,Farah N.,Private rate for our plant,We have a negotiated rate for a large plant and want to see it in the calculator. We can share the signed rate sheet.,2014,Custom modelling,Included
+3006,similar wording,C05,Daniel P.,Negotiated rate for a warehouse,Can you model our private negotiated rate for one warehouse?,2014,Custom modelling,Not included
+3007,similar wording,C02,Asha R.,Exports increase the cost,"After we added solar exports, the monthly cost went up instead of down.",2005,Question,Included
+3008,similar wording,C02,Lata V.,Old export credit used,This solar site joined last month but it still gets the net metering credit at retail price.,2006,Correction,Included
+3009,similar wording,C01,Omar T.,Demand charge is always zero,The demand charge is zero for all our commercial sites. We send monthly usage.,2009,Question,Included
+3010,similar wording,C03,Meera K.,Error 429 on load,We get error 429 when we load all our sites at once.,2012,Question,Included
+3011,similar wording,C06,Farah N.,Error 401,All API calls fail with error 401 since this morning.,2013,Question,Included
+3012,similar wording,C05,Daniel P.,Fixed fee is lower,The fixed monthly fee is lower than expected for a 10 day date range.,2015,Question,Included
+3013,similar wording,C01,Vikram S.,First block limit wrong,"The first usage block should end at 600 kWh but your plan ends it at 500 kWh, so the tier price is wrong.",2018,Correction,Included
+3014,similar wording,C04,Rahul D.,Taxes not in total,The calculated cost does not have taxes.,2017,Question,Contract ended
+3015,similar wording,C06,Nisha B.,Add a town utility,Our customers in one small town are served by a municipal utility that you do not list. Please add it.,2010,Addition,Included
+3016,similar wording,C03,Meera K.,Store gets home price,Our shop gets the residential price in the calculator.,2019,Question,Included
+3017,similar wording,C02,Lata V.,New rate from next month,The utility announced a new summer rate but we still see the old price.,2004,Question,Included
+3018,similar wording,C09,Unknown sender,Two providers for one area,The lookup gives two utilities for the same zip code. Which one is right?,2008,Question,No contract found
+3019,similar wording,C01,Omar T.,Change invoice email,Please send our invoices to a new email address.,none,Not clear,Check by hand
+3020,similar wording,C06,Nisha B.,Dashboard colours,Can we change the dashboard to dark mode?,none,Not clear,Check by hand
+3021,different wording,C06,Farah N.,Dear hours come too soon,"The expensive part of the day begins in the morning in your output, but our supplier starts it in the afternoon.",2001,Question,Included
+3022,different wording,C01,Omar T.,Amount is short,We compared your figure with the invoice and it is short. Some cost seems to be left out.,2002,Correction,Included
+3023,different wording,C02,Asha R.,Panels made it worse,"Since we fitted panels on the roof, the estimate has gone up.",2005,Question,Included
+3024,different wording,C03,Meera K.,Cannot find a supplier,We typed the postal code of a new housing area and the result is empty.,2007,Correction,Included
+3025,different wording,C01,Vikram S.,Special deal with supplier,Our factory pays a price agreed privately with the power company. Can your tool use it?,2014,Custom modelling,Included
+3026,different wording,C05,Daniel P.,Too many calls,The service blocks us when our script runs quickly over the full list of shops.,2012,Question,Included
+3027,different wording,C06,Nisha B.,Access denied,Since today every call from our system is refused.,2013,Question,Included
+3028,different wording,C02,Lata V.,Small gap,There is a tiny gap of 0.01 between your number and the paper bill.,2016,Question,Included
+3029,different wording,C03,Meera K.,Christmas day priced high,25 December was charged at the high daytime price.,2003,Correction,Included
+3030,different wording,C06,Farah N.,Car charging at night,Please include the cheap night offer for people who charge cars at home.,2011,Addition,Included
