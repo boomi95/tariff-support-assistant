@@ -16,7 +16,7 @@ This document was written for a portfolio. It is not a former employer's documen
 
 ## 1. Executive summary
 
-Tariff support needs deep knowledge. Agents spent hours on a ticket, checked with their team lead and searched for older tickets and documents. Each ticket needs three answers: what the real problem is, how a similar one was solved, and whether the customer's contract includes this support. The information sits in old Zendesk tickets, Confluence pages, selected Google Drive documents and contract records.
+Tariff support needs deep knowledge. Agents spent hours on a ticket, checked with their team lead and searched for older tickets and documents. Each ticket needs three answers: what the real problem is, how a similar one was solved, and whether the customer's contract includes this support. The information sits in old Zendesk tickets, Jira tickets, Confluence pages, selected Google Drive documents and contract records.
 
 The assistant uses retrieval-augmented generation (RAG). It turns this knowledge into vectors, stores them in Supabase, finds the closest matches for a ticket and asks Gemini to answer from them. The result is an internal note in Zendesk for the agent.
 
@@ -79,7 +79,7 @@ The contract is also checked separately, so work may start on a request that the
 
 | ID | Requirement | Acceptance criteria | Priority | Status |
 |---|---|---|---|---|
-| FR-1 | Load Zendesk comments, Confluence pages, selected Drive documents and contract information | Each item is stored with its source | Must | Live. Demo uses made-up items |
+| FR-1 | Load Zendesk comments, Jira tickets, Confluence pages, selected Drive documents and contract information | Each item is stored with its source | Must | Live. Demo uses made-up items |
 | FR-2 | Create vectors with Gemini and store them in Supabase | Every chunk has one vector | Must | Live |
 | FR-3 | Initiate the load manually | It runs only when a person starts it | Must | Live |
 | FR-4 | Find knowledge that is similar to the ticket | Results are ordered by similarity | Must | Live |
@@ -184,7 +184,7 @@ All data is synthetic. These results describe the demo, not the original assista
 | Both n8n workflows, run in n8n with a Postgres and pgvector test database | Passed. 40 chunks after the first load and 40 after the second |
 | Notes from n8n for five cases: included, not included, ended, unknown customer, nothing similar | Passed |
 | Gemini | Simulated replies only. Not tested with a real key |
-| Zendesk, Confluence and Google Drive steps | Included but switched off. Not tested |
+| Zendesk, Jira, Confluence and Google Drive steps | Included but switched off. Not tested |
 
 The first 20 tickets are easy, as they share words with the knowledge base. The other 10 show the limit of word search and the reason for using vectors. The same 30 tickets should be run with real Gemini vectors before any claim about their accuracy.
 

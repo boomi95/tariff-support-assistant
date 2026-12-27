@@ -205,6 +205,23 @@
       "disabled": true
     },
     {
+      "parameters": {
+        "operation": "getAll",
+        "returnAll": false,
+        "limit": 100,
+        "options": {}
+      },
+      "id": "n13",
+      "name": "Jira tickets",
+      "type": "n8n-nodes-base.jira",
+      "typeVersion": 1,
+      "position": [
+        0,
+        840
+      ],
+      "disabled": true
+    },
+    {
       "id": "n11",
       "name": "Note 11",
       "type": "n8n-nodes-base.stickyNote",
@@ -229,7 +246,7 @@
         300
       ],
       "parameters": {
-        "content": "### Your real sources\nThese three steps are switched off. Connect them in place of **Sample knowledge**. Remove personal details before you store any text.",
+        "content": "### Your real sources\nThese four steps are switched off. Connect them in place of **Sample knowledge**. Remove personal details before you store any text.",
         "width": 340,
         "height": 300
       }

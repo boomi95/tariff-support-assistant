@@ -70,7 +70,7 @@ The second row is the reason for vectors. "Panels made it worse" and "exported e
 3. Add your Supabase service key and Gemini key under **Credentials**, then select them in the steps.
 4. Run workflow 1 to load the knowledge, then workflow 2 to answer the sample ticket.
 
-The Zendesk, Confluence and Google Drive steps are included but switched off.
+The Zendesk, Jira, Confluence and Google Drive steps are included but switched off.
 
 ## Repository map
 
